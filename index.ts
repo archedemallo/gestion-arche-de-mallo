@@ -1,127 +1,120 @@
 // ============================================================
-// Edge Function "generer-pdf-formulaire"
+// Edge Function : envoyer-mail-formulaire
 // ============================================================
-// Reçoit le HTML déjà rempli d'un formulaire (voir generer-pdf.js
-// côté client, qui construit ce HTML à partir de buildHtmlWithData())
-// et renvoie un vrai PDF, produit par un navigateur Chromium hébergé
-// chez Cloudflare (Browser Rendering) — remplace l'ancien pipeline
-// html2canvas + jsPDF exécuté dans le navigateur du bénévole, dont le
-// rendu s'est révélé trop fragile (PDF vides ou tronqués).
+// Reçoit un PDF déjà généré côté navigateur (voir generer-pdf.js) et
+// l'envoie par mail à l'association, au bureau et au client, via
+// l'API Brevo — même prestataire que l'ancien système (Code.gs
+// utilisait déjà sendMailBrevo()), pour ne pas ajouter de dépendance
+// externe supplémentaire.
 //
-// Même principe d'authentification que "envoyer-mail-formulaire" :
-// le client envoie le jeton de session Supabase, on vérifie qu'il
-// correspond à un utilisateur connecté avant d'appeler Cloudflare.
+// Remplace l'ancien envoi Apps Script (mode:'no-cors') : contrairement
+// à lui, un échec est maintenant détectable côté formulaire (la
+// personne qui saisit est prévenue au lieu que ça échoue en silence).
 //
-// Secrets à définir avant le premier déploiement
-// (Dashboard Supabase → Edge Functions → Secrets, ou :
-//   supabase secrets set CF_ACCOUNT_ID=... CF_API_TOKEN=...) :
-//   CF_ACCOUNT_ID — identifiant du compte Cloudflare
-//   CF_API_TOKEN  — jeton API avec la permission "Browser Rendering - Edit"
-// (SUPABASE_URL et SUPABASE_ANON_KEY sont fournis automatiquement par
-// Supabase à toutes les Edge Functions, rien à configurer pour eux.)
-// ============================================================
+// Option "comptaSeulement" : si true, le mail part uniquement à
+// EMAIL_ASSOCIATION (compta), sans le bureau ni le client. Utilisé par
+// les reçus fiscaux. Sans cette option, comportement inchangé.
+//
+// ------------------------------------------------------------
+// MISE EN PLACE (à faire manuellement, pas automatisable depuis ici) :
+//
+// 1. Déployer cette fonction :
+//      supabase functions deploy envoyer-mail-formulaire
+//
+// 2. Configurer les secrets (Project Settings > Edge Functions > Secrets,
+//    ou en ligne de commande) :
+//      supabase secrets set BREVO_API_KEY=xxxxx
+//      supabase secrets set EMAIL_EXPEDITEUR=compta@archedemallo.fr
+//      supabase secrets set EMAIL_ASSOCIATION=compta@archedemallo.fr
+//      supabase secrets set EMAIL_BUREAU=bureau@archedemallo.fr
+//      supabase secrets set EMAIL_REPONSE=archedemallo@gmail.com   (optionnel —
+//        adresse où atterrissent les réponses ; sans ce secret, Brevo utilise
+//        par défaut l'adresse d'expéditeur)
+//
+//    BREVO_API_KEY : récupérable dans Brevo > Paramètres du compte >
+//    SMTP & API > Clés API. EMAIL_EXPEDITEUR doit être une adresse
+//    validée dans Brevo (Expéditeurs, domaine ou adresse).
+// ------------------------------------------------------------
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4';
-
-const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
-const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
-const CF_ACCOUNT_ID = Deno.env.get('CF_ACCOUNT_ID');
-const CF_API_TOKEN = Deno.env.get('CF_API_TOKEN');
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const CORS_HEADERS = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-function jsonResponse(body: unknown, status = 200): Response {
-    return new Response(JSON.stringify(body), {
-        status,
-        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
+
+  try {
+    // ---- Authentification : appelant doit avoir une session Supabase valide ----
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) throw new Error('Non authentifié.');
+
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      { global: { headers: { Authorization: authHeader } } }
+    );
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) throw new Error('Session expirée — reconnectez-vous puis réessayez.');
+
+    // ---- Paramètres ----
+    const { sujet, corps, pdfBase64, pdfNomFichier, emailClient, nomClient, comptaSeulement } = await req.json();
+    if (!sujet || !pdfBase64 || !pdfNomFichier) {
+      throw new Error('Paramètres manquants (sujet, pdfBase64, pdfNomFichier requis).');
+    }
+
+    const BREVO_API_KEY = Deno.env.get('BREVO_API_KEY');
+    const EMAIL_EXPEDITEUR = Deno.env.get('EMAIL_EXPEDITEUR');
+    const EMAIL_ASSOCIATION = Deno.env.get('EMAIL_ASSOCIATION');
+    const EMAIL_BUREAU = Deno.env.get('EMAIL_BUREAU'); // optionnel
+    const EMAIL_REPONSE = Deno.env.get('EMAIL_REPONSE'); // optionnel — adresse de réponse (reply-to)
+
+    if (!BREVO_API_KEY || !EMAIL_EXPEDITEUR || !EMAIL_ASSOCIATION) {
+      throw new Error(
+        "Configuration serveur incomplète : secrets BREVO_API_KEY / EMAIL_EXPEDITEUR / EMAIL_ASSOCIATION à définir (voir commentaire en tête de fichier)."
+      );
+    }
+
+    // ---- Destinataires : association (toujours) ; bureau + client sauf si "comptaSeulement" ----
+    const destinataires: { email: string; name?: string }[] = [{ email: EMAIL_ASSOCIATION }];
+    if (!comptaSeulement) {
+      if (EMAIL_BUREAU) destinataires.push({ email: EMAIL_BUREAU });
+      if (emailClient) destinataires.push({ email: emailClient, name: nomClient || undefined });
+    }
+
+    // ---- Envoi via Brevo ----
+    const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        'content-type': 'application/json',
+        'api-key': BREVO_API_KEY,
+      },
+      body: JSON.stringify({
+        sender: { email: EMAIL_EXPEDITEUR, name: "L'Arche de Mallo" },
+        to: destinataires,
+        ...(EMAIL_REPONSE ? { replyTo: { email: EMAIL_REPONSE } } : {}),
+        subject: sujet,
+        htmlContent: '<div>' + String(corps || '').replace(/\n/g, '<br>') + '</div>',
+        attachment: [{ content: pdfBase64, name: pdfNomFichier }],
+      }),
     });
-}
 
-// Encodage base64 par blocs — un simple `String.fromCharCode(...bytes)`
-// dépasse la pile d'appel sur un PDF de plusieurs centaines de Ko.
-function toBase64(bytes: Uint8Array): string {
-    let binaire = '';
-    const taillePaquet = 0x8000;
-    for (let i = 0; i < bytes.length; i += taillePaquet) {
-        binaire += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + taillePaquet)));
-    }
-    return btoa(binaire);
-}
-
-Deno.serve(async (req: Request) => {
-    if (req.method === 'OPTIONS') {
-        return new Response(null, { headers: CORS_HEADERS });
-    }
-    if (req.method !== 'POST') {
-        return jsonResponse({ ok: false, error: 'Méthode non autorisée.' }, 405);
+    const resultat = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      throw new Error(resultat.message || `Échec de l'envoi (Brevo, HTTP ${resp.status}).`);
     }
 
-    if (!CF_ACCOUNT_ID || !CF_API_TOKEN) {
-        console.error('generer-pdf-formulaire: secrets CF_ACCOUNT_ID / CF_API_TOKEN manquants.');
-        return jsonResponse({ ok: false, error: 'Génération PDF non configurée côté serveur (secrets Cloudflare manquants).' }, 500);
-    }
-
-    try {
-        // Vérifie que la requête vient bien d'un utilisateur connecté.
-        const authHeader = req.headers.get('Authorization') || '';
-        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-            global: { headers: { Authorization: authHeader } },
-        });
-        const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
-        if (authError || !user) {
-            return jsonResponse({ ok: false, error: 'Session expirée — reconnectez-vous puis réessayez.' }, 401);
-        }
-
-        const { html } = await req.json();
-        if (!html || typeof html !== 'string') {
-            return jsonResponse({ ok: false, error: 'HTML manquant dans la requête.' }, 400);
-        }
-
-        const cfResp = await fetch(
-            `https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/browser-rendering/pdf`,
-            {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${CF_API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    html,
-                    // Le HTML envoyé porte déjà toutes les valeurs saisies
-                    // (voir buildHtmlWithData() côté client) : aucun script
-                    // n'est nécessaire à l'affichage, et désactiver le JS
-                    // évite que les scripts de la page (client Supabase,
-                    // sélecteurs...) s'exécutent côté serveur.
-                    setJavaScriptEnabled: false,
-                    // Applique les règles @media print si jamais certaines
-                    // n'ont pas été mises à plat côté client.
-                    emulateMediaType: 'print',
-                    gotoOptions: { waitUntil: 'load', timeout: 30000 },
-                    pdfOptions: {
-                        format: 'a4',
-                        printBackground: true,
-                        margin: { top: '8mm', bottom: '8mm', left: '8mm', right: '8mm' },
-                    },
-                }),
-            }
-        );
-
-        if (!cfResp.ok) {
-            const detail = await cfResp.text();
-            console.error('Cloudflare Browser Rendering error:', cfResp.status, detail);
-            return jsonResponse(
-                { ok: false, error: 'Échec de la génération du PDF (service Cloudflare, HTTP ' + cfResp.status + ').' },
-                502
-            );
-        }
-
-        const pdfBytes = new Uint8Array(await cfResp.arrayBuffer());
-        return jsonResponse({ ok: true, pdfBase64: toBase64(pdfBytes) });
-    } catch (e) {
-        console.error('generer-pdf-formulaire error:', e);
-        return jsonResponse({ ok: false, error: 'Erreur interne lors de la génération du PDF.' }, 500);
-    }
+    return new Response(
+      JSON.stringify({ ok: true, destinataires: destinataires.map((d) => d.email) }),
+      { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } }
+    );
+  } catch (err) {
+    return new Response(
+      JSON.stringify({ ok: false, error: err instanceof Error ? err.message : String(err) }),
+      { status: 400, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } }
+    );
+  }
 });
