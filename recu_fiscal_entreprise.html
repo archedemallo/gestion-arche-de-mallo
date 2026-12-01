@@ -407,7 +407,8 @@ async function saveForm() {
                     corps: construireCorpsMail(data),
                     pdfBytes: pdfBytes,
                     pdfNomFichier: data.filename + '.pdf',
-                    emailClient: paiementVirementPrefill ? undefined : data.email,
+                    emailClient: undefined,        // le reçu fiscal n'est envoyé ni au donateur ni au bureau
+                    comptaSeulement: true,         // → compta uniquement
                     nomClient: data.raisonSociale || ''
                 }),
                     enregistrerPdfDrive({
