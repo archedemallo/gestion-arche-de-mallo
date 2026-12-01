@@ -623,9 +623,7 @@ async function saveForm() {
         var avertissementMail = '';
         if (ENVOYER_PDF_MAIL && !estAnonyme) {
             data.filename = buildFilename(data);
-            // Don par virement : le mail (avec PDF) n'est pas envoyé au donateur
-            var elVirement = document.getElementById('pay_virement');
-            var estVirement = !!(elVirement && elVirement.classList.contains('checked'));
+            // Le 1er mail (don fait) est envoyé au donateur quel que soit le mode de paiement, virement compris
             try {
                 const pdfBytes = await genererPdfFormulaire();
                 // Mail et dépôt Drive en parallèle (au lieu de l'un après l'autre)
@@ -635,7 +633,7 @@ async function saveForm() {
                     corps: construireCorpsMail(data),
                     pdfBytes: pdfBytes,
                     pdfNomFichier: data.filename + '.pdf',
-                    emailClient: estVirement ? undefined : data.email,
+                    emailClient: data.email,
                     nomClient: estSociete ? (data.raisonSociale || '') : ((data.prenom || '') + ' ' + (data.nom || '')).trim()
                 }),
                     enregistrerPdfDrive({
