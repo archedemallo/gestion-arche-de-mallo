@@ -7,7 +7,7 @@
 // d'échec, on le sait et on peut prévenir la personne qui saisit.
 // ============================================================
 
-async function envoyerMailFormulaire({ sujet, corps, pdfBytes, pdfNomFichier, emailClient, nomClient }) {
+async function envoyerMailFormulaire({ sujet, corps, pdfBytes, pdfNomFichier, emailClient, nomClient, comptaSeulement }) {
     const { data: { session } } = await supabaseClient.auth.getSession();
     if (!session) throw new Error("Session expirée — reconnectez-vous puis réessayez.");
 
@@ -21,7 +21,7 @@ async function envoyerMailFormulaire({ sujet, corps, pdfBytes, pdfNomFichier, em
             'Authorization': 'Bearer ' + session.access_token,
             'apikey': SUPABASE_ANON_KEY,
         },
-        body: JSON.stringify({ sujet, corps, pdfBase64, pdfNomFichier, emailClient, nomClient }),
+        body: JSON.stringify({ sujet, corps, pdfBase64, pdfNomFichier, emailClient, nomClient, comptaSeulement: !!comptaSeulement }),
     });
 
     let result = {};
