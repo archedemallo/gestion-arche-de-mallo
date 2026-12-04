@@ -349,6 +349,15 @@ chargerListeSaisisseurs();
             if (error) throw error;
 
             var avertissementMail = '';
+            var avertissementLiens = '';
+            if (animalIdsDepot.length > 1) {
+                const { error: errLiens } = await supabaseClient.from('depot_chat_animaux')
+                    .insert(animalIdsDepot.slice(1).map(function(id) { return { depot_id: depotId, animal_id: id }; }));
+                if (errLiens) {
+                    console.error('Rattachement des animaux supplémentaires impossible :', errLiens);
+                    avertissementLiens = ' ⚠️ Les animaux supplémentaires n\'ont pas pu être rattachés à ce dépôt (' + (errLiens.message || errLiens) + ').';
+                }
+            }
             if (ENVOYER_PDF_MAIL) {
                 data.filename = buildFilename(data);
                 try {
@@ -393,7 +402,7 @@ chargerListeSaisisseurs();
             if (btnSave) { btnSave.textContent = 'Sauvegarde OK'; btnSave.className = 'btn btn-saved'; btnSave.disabled = true; }
             if (btnPrint) { btnPrint.textContent = 'Imprimer'; btnPrint.className = 'btn btn-print'; btnPrint.disabled = false; }
             masquerPopupChargement();
-            afficherMessage('Formulaire enregistré<br>Vous pouvez imprimer' + avertissementMail);
+            afficherMessage('Formulaire enregistré<br>Vous pouvez imprimer' + avertissementLiens + avertissementMail);
         } catch (err) {
             masquerPopupChargement();
             console.error(err);
@@ -417,7 +426,10 @@ document.addEventListener('DOMContentLoaded', function() {
 // depot_chat_animaux). Champ non visible dans le formulaire (celui-ci ne
 // recense les animaux que par compteur, sans nom) : uniquement transmis
 // avec l'enregistrement.
-var animalIdDepot = new URLSearchParams(window.location.search).get('animalId') || null;
+// Plusieurs animaux possibles (ids séparés par des virgules) : un seul dépôt peut
+// concerner plusieurs animaux enregistrés ensemble à l'arrivée.
+var animalIdsDepot = (new URLSearchParams(window.location.search).get('animalId') || '').split(',').map(function(x) { return x.trim(); }).filter(Boolean);
+var animalIdDepot = animalIdsDepot[0] || null;
 </script>
 
 </body>
