@@ -1215,8 +1215,8 @@ var LIBELLES_SOURCE_PHOTO = {
 };
 
 /** Enregistre la photo du champ #photoAnimal dans animaux_photos. */
-async function enregistrerPhotoAnimalEnBase(animalId, source) {
-    var input = document.getElementById('photoAnimal');
+async function enregistrerPhotoAnimalEnBase(animalId, source, inputPhoto) {
+    var input = inputPhoto || document.getElementById('photoAnimal');
     if (!animalId || !input || !input.files || !input.files[0]) return true;
     var base64 = await new Promise(function(resolve) {
         redimensionnerImage(input.files[0], resolve, 800);
@@ -1305,8 +1305,8 @@ async function chargerPhotoAnimal(animalId) {
     }
 }
 
-async function envoyerPhotoAnimal(onglet, prenom, nom, nomAnimal, dateStr) {
-    var input = document.getElementById('photoAnimal');
+async function envoyerPhotoAnimal(onglet, prenom, nom, nomAnimal, dateStr, inputPhoto) {
+    var input = inputPhoto || document.getElementById('photoAnimal');
     if (!input || !input.files || !input.files[0]) return true;
     var date = dateStr || new Date().toISOString().split('T')[0];
     // Version "propre" (underscores) réservée UNIQUEMENT au nom de fichier.
