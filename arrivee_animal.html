@@ -57,8 +57,8 @@
     <div class="popup-icon">✅</div>
     <p>Arrivée enregistrée avec succès.</p>
     <p id="popup-lien-fiche" style="display:none;margin:0;">
-      <a href="#" id="lien-fiche" target="_blank" onclick="setTimeout(fermerPopupSucces,100);document.getElementById('rappel-fiche').style.display='none'" style="color:var(--orange);font-weight:bold;font-size:15px;">→ Ouvrir le formulaire</a>
-      <br><button type="button" onclick="fermerPopupSucces()" style="margin-top:14px;">Fermer</button>
+      <span id="popup-liens"></span>
+      <button type="button" onclick="fermerPopupSucces()" style="margin-top:14px;">Fermer</button>
     </p>
   </div>
 </div>
@@ -66,53 +66,28 @@
 <div style="max-width:900px;margin:0 auto;padding:0 16px;">
   <div id="entete"></div>
   <p style="font-size:11px;color:var(--grey);margin:-8px 0 12px;">Déclarer l'arrivée d'un nouvel animal (trappage, dépôt, abandon, saisie, naissance à l'association)</p>
-  <p id="rappel-fiche" style="display:none;margin:0 0 12px;padding:10px 14px;background:#fff3e0;border:1px solid var(--orange);border-radius:8px;font-size:13px;">
-    Formulaire à compléter : <a href="#" id="lien-fiche-rappel" target="_blank" onclick="this.parentNode.style.display='none'" style="color:var(--orange);font-weight:bold;">→ Ouvrir le formulaire</a>
-  </p>
+  <p id="rappel-fiche" style="display:none;margin:0 0 12px;padding:10px 14px;background:#fff3e0;border:1px solid var(--orange);border-radius:8px;font-size:13px;"><span id="rappel-liens"></span></p>
 </div>
 
 <div class="wrap">
 
   <div class="card">
     <h2>Nouvelle arrivée</h2>
-
-    <div class="champ">
-      <label>Nom de l'animal <span class="req">*</span></label>
-      <div style="display:flex;gap:8px;">
-        <input type="text" id="arr-nom" data-uppercase="true" style="flex:0 0 70%;min-width:0;">
-        <button type="button" class="btn" style="flex:0 0 30%;padding:8px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" onclick="suggererNomArrivee()">🎲 Nom aléatoire</button>
+    <div style="display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;">
+      <div class="champ" style="margin-bottom:0;">
+        <label>Nombre d'animaux à enregistrer</label>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button type="button" class="btn" style="padding:6px 14px;" onclick="changerNombre(-1)" aria-label="Un animal de moins">−</button>
+          <span id="arr-nombre" style="font-size:18px;font-weight:bold;min-width:26px;text-align:center;">1</span>
+          <button type="button" class="btn" style="padding:6px 14px;" onclick="changerNombre(1)" aria-label="Un animal de plus">+</button>
+        </div>
       </div>
+      <span id="aide-multi" style="display:none;font-size:12px;color:var(--grey);">Le mode d'arrivée n'est saisi qu'une seule fois pour tous les animaux.</span>
     </div>
+  </div>
 
-    <div class="ligne3">
-      <div class="champ">
-        <label>Type d'animal <span class="req">*</span></label>
-        <select id="arr-espece" onchange="appliquerEspece()">
-          <option value="chat" selected>Chat</option>
-          <option value="chien">Chien</option>
-          <option value="lapin">Lapin</option>
-          <option value="autre">Autre</option>
-        </select>
-      </div>
-      <div class="champ">
-        <label>Sexe</label>
-        <select id="arr-sexe">
-          <option value="">— Inconnu —</option>
-          <option value="F">Femelle</option>
-          <option value="M">Mâle</option>
-        </select>
-      </div>
-      <div class="champ">
-        <label>Date de naissance</label>
-        <input type="date" id="arr-date-naissance">
-      </div>
-    </div>
-
-    <div class="champ" id="bloc-chaton">
-      <label class="cases" style="text-transform:none;color:var(--brown);font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;">
-        <input type="checkbox" id="arr-chaton" style="width:16px;height:16px;"> Chaton
-      </label>
-    </div>
+  <div class="card">
+    <h2>Mode d'arrivée</h2>
 
     <div class="ligne2">
       <div class="champ">
@@ -132,31 +107,6 @@
       </div>
     </div>
 
-    <div class="ligne2">
-      <div class="champ">
-        <label>Couleur <span class="req">*</span></label>
-        <input type="text" id="arr-couleur" data-uppercase="true">
-      </div>
-      <div class="champ">
-        <label>Puce</label>
-        <input type="text" id="arr-puce" data-uppercase="true">
-      </div>
-    </div>
-
-    <div class="champ" id="bloc-deja-fait">
-      <label>Déjà fait à l'arrivée</label>
-      <div class="cases">
-        <label><input type="checkbox" id="arr-sterilise"> Stérilisé</label>
-        <label><input type="checkbox" id="arr-vermifuge"> Vermifugé</label>
-        <label><input type="checkbox" id="arr-antipuce"> Antipuce</label>
-      </div>
-    </div>
-
-    <div class="champ">
-      <label>Nom de la maman (si connue)</label>
-      <input type="text" id="arr-nom-maman" data-uppercase="true">
-    </div>
-
     <div class="ligne2" id="bloc-personne-origine">
       <div class="champ">
         <label>Nom de la personne à l'origine <span class="req" id="req-nom-personne" style="display:none;">*</span></label>
@@ -171,25 +121,12 @@
       <label id="lbl-motif">Motif / précisions <span class="req" id="req-motif" style="display:none;">*</span></label>
       <input type="text" id="arr-motif" data-uppercase="true">
     </div>
-    <div class="champ">
-      <label>Autre info</label>
-      <textarea id="arr-autre-info" data-uppercase="true" placeholder="Toute autre information utile sur l'animal…"></textarea>
-    </div>
-    <div class="champ">
-      <label>Photo de l'animal (facultative)</label>
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <label class="btn" style="cursor:pointer;">
-          📷 Prendre en photo
-          <input type="file" accept="image/*" capture="environment" id="photoAnimal" style="display:none;" onchange="aperçuPhoto(this, 'preview_Animal')">
-        </label>
-        <button type="button" class="btn" id="btn_voir_animal" style="display:none;" onclick="ouvrirPhoto('preview_Animal')">Voir la photo</button>
-      </div>
-      <div id="preview_Animal" style="margin-top:6px;"></div>
-    </div>
-
-    <button type="button" class="btn" onclick="declarerArrivee()">Enregistrer l'arrivée</button>
-    <div id="arr-msg" class="msg"></div>
   </div>
+
+  <div id="animaux"></div>
+
+  <button type="button" class="btn" id="btn-enregistrer" style="width:100%;" onclick="declarerArrivee()">Enregistrer l'arrivée</button>
+  <div id="arr-msg" class="msg"></div>
 
   <p style="font-size:12px;"><a href="statuts_animaux.html">→ Faire évoluer le statut d'un animal déjà connu</a></p>
 
@@ -207,32 +144,181 @@
 const supabaseClient = creerClientSupabase();
 initSessionSuivi();
 
+const MAX_ANIMAUX = 10;
+// Animaux déjà créés lors d'une tentative précédente dont une autre carte a échoué :
+// ils ne sont jamais recréés, mais restent pris en compte pour les liens finaux.
+let lotCree = [];
+
+function esc(x) {
+  return String(x == null ? '' : x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
 function fermerPopupSucces() {
   document.getElementById('popup-succes').classList.remove('show');
 }
 
+// ---------- Cartes « animal » ----------
+
+function carte(i) { return document.getElementById('animal-' + i); }
+function champ(i, cls) { return carte(i).querySelector('.' + cls); }
+function nbCartes() { return document.querySelectorAll('#animaux .bloc-animal').length; }
+
+function htmlAnimal(i) {
+  return '' +
+  '<div class="card bloc-animal" id="animal-' + i + '">' +
+    '<h2 class="titre-animal">Animal</h2>' +
+
+    '<div class="champ">' +
+      '<label>Nom de l\'animal <span class="req">*</span></label>' +
+      '<div style="display:flex;gap:8px;">' +
+        '<input type="text" class="a-nom" data-uppercase="true" style="flex:0 0 70%;min-width:0;">' +
+        '<button type="button" class="btn" style="flex:0 0 30%;padding:8px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" onclick="suggererNomArrivee(' + i + ')">🎲 Nom aléatoire</button>' +
+      '</div>' +
+      '<div class="cases" style="margin:6px 0 0;">' +
+        '<label><input type="checkbox" class="a-eviter" checked> Éviter les noms des chats présents</label>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="ligne3">' +
+      '<div class="champ">' +
+        '<label>Type d\'animal <span class="req">*</span></label>' +
+        '<select class="a-espece" onchange="appliquerEspece(' + i + ')">' +
+          '<option value="chat" selected>Chat</option>' +
+          '<option value="chien">Chien</option>' +
+          '<option value="lapin">Lapin</option>' +
+          '<option value="autre">Autre</option>' +
+        '</select>' +
+      '</div>' +
+      '<div class="champ">' +
+        '<label>Sexe</label>' +
+        '<select class="a-sexe">' +
+          '<option value="">— Inconnu —</option>' +
+          '<option value="F">Femelle</option>' +
+          '<option value="M">Mâle</option>' +
+        '</select>' +
+      '</div>' +
+      '<div class="champ">' +
+        '<label>Date de naissance</label>' +
+        '<input type="date" class="a-naissance">' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="champ a-bloc-chaton">' +
+      '<label class="cases" style="text-transform:none;color:var(--brown);font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;">' +
+        '<input type="checkbox" class="a-chaton" style="width:16px;height:16px;"> Chaton' +
+      '</label>' +
+    '</div>' +
+
+    '<div class="ligne2">' +
+      '<div class="champ">' +
+        '<label>Couleur <span class="req">*</span></label>' +
+        '<input type="text" class="a-couleur" data-uppercase="true">' +
+      '</div>' +
+      '<div class="champ">' +
+        '<label>Puce</label>' +
+        '<input type="text" class="a-puce" data-uppercase="true">' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="champ a-bloc-deja-fait">' +
+      '<label>Déjà fait à l\'arrivée</label>' +
+      '<div class="cases">' +
+        '<label><input type="checkbox" class="a-sterilise"> Stérilisé</label>' +
+        '<label><input type="checkbox" class="a-vermifuge"> Vermifugé</label>' +
+        '<label><input type="checkbox" class="a-antipuce"> Antipuce</label>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="champ">' +
+      '<label>Nom de la maman (si connue)</label>' +
+      '<input type="text" class="a-maman" data-uppercase="true">' +
+    '</div>' +
+
+    '<div class="champ">' +
+      '<label>Autre info</label>' +
+      '<textarea class="a-autre" data-uppercase="true" placeholder="Toute autre information utile sur l\'animal…"></textarea>' +
+    '</div>' +
+
+    '<div class="champ">' +
+      '<label>Photo de l\'animal (facultative)</label>' +
+      '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
+        '<label class="btn" style="cursor:pointer;">' +
+          '📷 Prendre en photo' +
+          '<input type="file" accept="image/*" capture="environment" class="a-photo" style="display:none;" onchange="apercuPhotoAnimal(this, ' + i + ')">' +
+        '</label>' +
+        '<button type="button" class="btn a-voir" style="display:none;" onclick="ouvrirPhoto(\'preview_Animal_' + i + '\')">Voir la photo</button>' +
+      '</div>' +
+      '<div id="preview_Animal_' + i + '" style="margin-top:6px;"></div>' +
+    '</div>' +
+  '</div>';
+}
+
+function ajouterCarte(i) {
+  document.getElementById('animaux').insertAdjacentHTML('beforeend', htmlAnimal(i));
+  appliquerEspece(i);
+  appliquerOrigine();
+}
+
+function carteRemplie(i) {
+  return ['a-nom','a-couleur','a-puce','a-naissance','a-maman','a-autre'].some(function(c) { return champ(i, c).value.trim() !== ''; });
+}
+
+function changerNombre(delta) {
+  const actuel = nbCartes();
+  const cible = Math.max(1, Math.min(MAX_ANIMAUX, actuel + delta));
+  if (cible === actuel) return;
+  if (cible < actuel) {
+    const derniere = carte(actuel - 1);
+    if (!derniere.dataset.fait && carteRemplie(actuel - 1) &&
+        !confirm("Supprimer l'animal " + actuel + " et les informations déjà saisies ?")) return;
+    derniere.remove();
+  } else {
+    ajouterCarte(actuel);
+  }
+  majInterface();
+}
+
+function majInterface() {
+  const cartes = Array.from(document.querySelectorAll('#animaux .bloc-animal'));
+  const n = cartes.length;
+  const restants = cartes.filter(function(c) { return !c.dataset.fait; }).length;
+  document.getElementById('arr-nombre').textContent = n;
+  document.getElementById('aide-multi').style.display = n > 1 ? '' : 'none';
+  document.getElementById('btn-enregistrer').textContent = restants > 1 ? 'Enregistrer les ' + restants + ' arrivées' : "Enregistrer l'arrivée";
+  cartes.forEach(function(c, i) {
+    c.querySelector('.titre-animal').textContent = (n > 1 ? 'Animal ' + (i + 1) + ' sur ' + n : 'Animal') + (c.dataset.fait ? ' — ✅ enregistré' : '');
+  });
+}
+
+function marquerFait(i) {
+  const c = carte(i);
+  c.dataset.fait = '1';
+  c.style.opacity = '0.6';
+  c.style.pointerEvents = 'none';
+}
+
 // La case "Chaton" n'a de sens que pour un chat — masquée (et décochée)
 // pour les autres espèces.
-function appliquerEspece() {
-  const chaton = document.getElementById('arr-chaton');
-  const estChat = document.getElementById('arr-espece').value === 'chat';
-  document.getElementById('bloc-chaton').style.display = estChat ? '' : 'none';
-  if (!estChat) chaton.checked = false;
+function appliquerEspece(i) {
+  const estChat = champ(i, 'a-espece').value === 'chat';
+  champ(i, 'a-bloc-chaton').style.display = estChat ? '' : 'none';
+  if (!estChat) champ(i, 'a-chaton').checked = false;
 }
 
 document.addEventListener('DOMContentLoaded', function() {
   creerEntete({ dateId: 'dateRef', dateLabel: 'Date :', titre: 'Nouvelle arrivée' });
   chargerListeSaisisseurs();
   document.getElementById('arr-date').valueAsDate = new Date();
+  ajouterCarte(0);
+  majInterface();
   appliquerOrigine();
-  appliquerEspece();
 });
 
 // Adapte les champs visibles/obligatoires du formulaire selon l'origine choisie
 function appliquerOrigine() {
   const origine = document.getElementById('arr-origine').value;
 
-  const blocDejaFait   = document.getElementById('bloc-deja-fait');
+  const blocsDejaFait  = document.querySelectorAll('.a-bloc-deja-fait');
   const blocPersonne   = document.getElementById('bloc-personne-origine');
   const blocMotif      = document.getElementById('bloc-motif');
   const lblMotif       = document.getElementById('lbl-motif');
@@ -242,9 +328,10 @@ function appliquerOrigine() {
   const champNomPers   = document.getElementById('arr-nom-personne');
   const champPrenomPers= document.getElementById('arr-prenom-personne');
   const champMotif     = document.getElementById('arr-motif');
+  const afficherDejaFait = function(oui) { blocsDejaFait.forEach(function(b) { b.style.display = oui ? '' : 'none'; }); };
 
   // État par défaut : tout visible, rien obligatoire, libellé standard
-  blocDejaFait.style.display = '';
+  afficherDejaFait(true);
   blocPersonne.style.display = '';
   blocMotif.style.display = '';
   reqNomPersonne.style.display = 'none';
@@ -254,14 +341,14 @@ function appliquerOrigine() {
   champMotif.placeholder = '';
 
   if (origine === 'ne_a_association') {
-    blocDejaFait.style.display = 'none';
+    afficherDejaFait(false);
     blocPersonne.style.display = 'none';
     blocMotif.style.display = 'none';
     champNomPers.value = '';
     champPrenomPers.value = '';
     champMotif.value = '';
   } else if (origine === 'depot' || origine === 'abandon') {
-    blocDejaFait.style.display = 'none';
+    afficherDejaFait(false);
     blocMotif.style.display = 'none';
     champMotif.value = '';
     reqNomPersonne.style.display = '';
@@ -278,158 +365,167 @@ function appliquerOrigine() {
   }
 }
 
-async function aperçuPhoto(input, previewId) {
-  const preview = document.getElementById(previewId);
+function apercuPhotoAnimal(input, i) {
+  const preview = document.getElementById('preview_Animal_' + i);
   if (!preview || !input.files || !input.files[0]) return;
   const file = input.files[0];
   lireImageReduite(file, function(src) {
     preview._photoBase64 = src;
     preview.innerHTML = '<img src="' + src + '" style="max-width:300px;max-height:225px;border:1px solid #ccc;border-radius:4px;display:block;" alt="Photo animal">' +
-      '<span style="font-size:10px;color:var(--green);display:block;margin-top:2px;">✔ ' + file.name + '</span>';
-    document.getElementById('btn_voir_animal').style.display = 'inline-block';
+      '<span style="font-size:10px;color:var(--green);display:block;margin-top:2px;">✔ ' + esc(file.name) + '</span>';
+    champ(i, 'a-voir').style.display = 'inline-block';
   });
 }
 
-async function suggererNomArrivee() {
-  const champ = document.getElementById('arr-nom');
-  const nom = await proposerNomAleatoireChat(champ.value.trim());
-  if (nom) champ.value = nom;
+async function suggererNomArrivee(i) {
+  const champNom = champ(i, 'a-nom');
+  const autres = [];
+  document.querySelectorAll('#animaux .a-nom').forEach(function(inp) {
+    if (inp !== champNom && inp.value.trim()) autres.push(inp.value.trim());
+  });
+  const nom = await proposerNomAleatoireChat(champNom.value.trim(), {
+    eviterPresents: champ(i, 'a-eviter').checked,
+    exclure: autres
+  });
+  if (nom) champNom.value = nom;
   else alert("Impossible de proposer un nom pour l'instant (réessayez, ou saisissez-en un vous-même).");
 }
+
+// ---------- Lecture d'une carte ----------
+
+function lireAnimal(i) {
+  const v = function(cls) { return (champ(i, cls).value || '').trim(); };
+  return {
+    i: i,
+    nom: v('a-nom'),
+    espece: champ(i, 'a-espece').value || 'chat',
+    sexe: champ(i, 'a-sexe').value || '',
+    naissance: champ(i, 'a-naissance').value || '',
+    chaton: champ(i, 'a-chaton').checked,
+    couleur: v('a-couleur'),
+    puce: v('a-puce'),
+    sterilise: champ(i, 'a-sterilise').checked,
+    vermifuge: champ(i, 'a-vermifuge').checked,
+    antipuce: champ(i, 'a-antipuce').checked,
+    maman: v('a-maman'),
+    autre: v('a-autre'),
+    inputPhoto: champ(i, 'a-photo'),
+    fichierPhoto: champ(i, 'a-photo').files[0] || null,
+    libEspece: champ(i, 'a-espece').options[champ(i, 'a-espece').selectedIndex].text,
+    libSexe: champ(i, 'a-sexe').options[champ(i, 'a-sexe').selectedIndex].text
+  };
+}
+
+// ---------- Enregistrement ----------
 
 async function declarerArrivee() {
   const msg = document.getElementById('arr-msg');
   msg.textContent = ''; msg.className = 'msg';
+  const erreur = function(t) { msg.textContent = t; msg.className = 'msg err'; };
 
-  const nom = document.getElementById('arr-nom').value.trim();
   const origine = document.getElementById('arr-origine').value;
   const date = document.getElementById('arr-date').value;
-  const couleur = document.getElementById('arr-couleur').value.trim();
   const saisiPar = document.getElementById('saisiPar').value;
-
   const nomPersonne = document.getElementById('arr-nom-personne').value.trim();
   const prenomPersonne = document.getElementById('arr-prenom-personne').value.trim();
   const motif = document.getElementById('arr-motif').value.trim();
 
-  if (!nom) { msg.textContent = 'Le nom est obligatoire.'; msg.className = 'msg err'; return; }
-  if (!origine) { msg.textContent = "L'origine est obligatoire."; msg.className = 'msg err'; return; }
-  if (!couleur) { msg.textContent = 'La couleur est obligatoire.'; msg.className = 'msg err'; return; }
-  if (!saisiPar) { msg.textContent = '"Saisi par" est obligatoire.'; msg.className = 'msg err'; return; }
-  if (origine === 'trappage' || origine === 'depot' || origine === 'abandon' || origine === 'saisie') {
-    if (!nomPersonne) { msg.textContent = "Le nom de la personne à l'origine est obligatoire."; msg.className = 'msg err'; return; }
-    if (!prenomPersonne) { msg.textContent = 'Le prénom est obligatoire.'; msg.className = 'msg err'; return; }
+  const total = nbCartes();
+  const multi = total > 1;
+  const aFaire = [];
+  for (let i = 0; i < total; i++) {
+    if (!carte(i).dataset.fait) aFaire.push(lireAnimal(i));
   }
-  if (origine === 'trappage' && !motif) { msg.textContent = 'La commune est obligatoire.'; msg.className = 'msg err'; return; }
-  const fichierPhoto = document.getElementById('photoAnimal').files[0];
+  if (!aFaire.length) { erreur('Tous les animaux sont déjà enregistrés.'); return; }
+  const de = function(a) { return multi ? ' (animal ' + (a.i + 1) + ')' : ''; };
 
-  afficherPopupChargement();
+  for (const a of aFaire) {
+    if (!a.nom) { erreur('Le nom est obligatoire' + de(a) + '.'); return; }
+  }
+  if (!origine) { erreur("L'origine est obligatoire."); return; }
+  for (const a of aFaire) {
+    if (!a.couleur) { erreur('La couleur est obligatoire' + de(a) + '.'); return; }
+  }
+  if (!saisiPar) { erreur('"Saisi par" est obligatoire.'); return; }
+  if (origine === 'trappage' || origine === 'depot' || origine === 'abandon' || origine === 'saisie') {
+    if (!nomPersonne) { erreur("Le nom de la personne à l'origine est obligatoire."); return; }
+    if (!prenomPersonne) { erreur('Le prénom est obligatoire.'); return; }
+  }
+  if (origine === 'trappage' && !motif) { erreur('La commune est obligatoire.'); return; }
+
+  afficherPopupChargement(aFaire.length > 1 ? 'Enregistrement des ' + aFaire.length + ' animaux en cours…' : undefined);
 
   try {
-    const { data, error } = await supabaseClient.rpc('creer_arrivee_animal', {
-      p_nom_usuel: nom,
-      p_origine_arrivee: origine,
-      p_date_arrivee: date || null,
-      p_couleur: couleur,
-      p_date_naissance: document.getElementById('arr-date-naissance').value || null,
-      p_puce: document.getElementById('arr-puce').value.trim() || null,
-      p_nom_personne: document.getElementById('arr-nom-personne').value.trim() || null,
-      p_prenom_personne: document.getElementById('arr-prenom-personne').value.trim() || null,
-      p_motif: document.getElementById('arr-motif').value.trim() || null,
-      p_saisi_par_id: saisiPar,
-      p_sexe: document.getElementById('arr-sexe').value || null,
-      p_espece: document.getElementById('arr-espece').value || 'chat',
-      p_sterilise: document.getElementById('arr-sterilise').checked,
-      p_vermifuge: document.getElementById('arr-vermifuge').checked,
-      p_antipuce: document.getElementById('arr-antipuce').checked,
-      p_autre_info: document.getElementById('arr-autre-info').value.trim() || null,
-      p_nom_maman: document.getElementById('arr-nom-maman').value.trim() || null,
-      p_chaton: document.getElementById('arr-chaton').checked
-    });
-
-    if (error) throw error;
-
-    // Photo et PDF en parallèle : la génération du PDF (étape la plus lente)
-    // se fait pendant l'envoi de la photo. Le dépôt Drive du PDF attend la fin
-    // de la photo pour ne pas créer deux fois le même dossier.
-    let photoOk = true;
-    const promessePhoto = (async function() {
+    // Créations en base : une à une (la fonction SQL retrouve ou crée la personne
+    // à l'origine — en parallèle, elle pourrait être créée en double).
+    const crees = [];
+    const echecs = [];
+    for (const a of aFaire) {
       try {
-        photoOk = await envoyerPhotoAnimal('arrivee animal',
-          document.getElementById('arr-prenom-personne').value.trim(),
-          document.getElementById('arr-nom-personne').value.trim(),
-          nom, date);
-        // Mémorise aussi la photo en base (data = id du nouvel animal)
-        if (!(await enregistrerPhotoAnimalEnBase(data, 'arrivee'))) photoOk = false;
-      } catch (ePhoto) {
-        console.error('Erreur envoi photo :', ePhoto);
-        photoOk = false;
+        const { data, error } = await supabaseClient.rpc('creer_arrivee_animal', {
+          p_nom_usuel: a.nom,
+          p_origine_arrivee: origine,
+          p_date_arrivee: date || null,
+          p_couleur: a.couleur,
+          p_date_naissance: a.naissance || null,
+          p_puce: a.puce || null,
+          p_nom_personne: nomPersonne || null,
+          p_prenom_personne: prenomPersonne || null,
+          p_motif: motif || null,
+          p_saisi_par_id: saisiPar,
+          p_sexe: a.sexe || null,
+          p_espece: a.espece || 'chat',
+          p_sterilise: a.sterilise,
+          p_vermifuge: a.vermifuge,
+          p_antipuce: a.antipuce,
+          p_autre_info: a.autre || null,
+          p_nom_maman: a.maman || null,
+          p_chaton: a.chaton
+        });
+        if (error) throw error;
+        const rec = { a: a, id: data };
+        crees.push(rec);
+        lotCree.push(rec);
+        marquerFait(a.i);
+      } catch (e) {
+        console.error("Erreur lors de la déclaration d'arrivée (" + a.nom + ') :', e);
+        echecs.push({ a: a, e: e });
       }
-    })();
+    }
 
-    // PDF de la fiche d'arrivée -> Drive (dossier Arrivee_Animal/date) + lien en base
-    let pdfOk = true;
-    try { await deposerPdfArrivee(data, nom, date, fichierPhoto, promessePhoto); }
-    catch (ePdf) { console.error('Erreur PDF arrivée :', ePdf); pdfOk = false; }
-    await promessePhoto;
-
-    msg.textContent = '';
-    msg.className = 'msg';
-    const pPopup = document.getElementById('popup-succes').querySelector('p');
-    pPopup.textContent = 'Arrivée enregistrée avec succès.';
-    if (!photoOk) pPopup.textContent = "Arrivée enregistrée, mais l'envoi de la photo a échoué — à reprendre plus tard si besoin.";
-    if (!pdfOk) pPopup.textContent += " Le PDF de la fiche n'a pas pu être déposé sur Drive.";
+    // Photos et PDF (étape la plus lente). Le premier animal passe d'abord : il crée
+    // les dossiers Drive communs ; les suivants partent ensuite en parallèle.
+    const ctx = { origine: origine, date: date, nomPersonne: nomPersonne, prenomPersonne: prenomPersonne, motif: motif };
+    const bilans = [];
+    if (crees.length) {
+      bilans.push(await traiterFichiersAnimal(crees[0], ctx));
+      const suite = await Promise.all(crees.slice(1).map(function(r) { return traiterFichiersAnimal(r, ctx); }));
+      suite.forEach(function(b) { bilans.push(b); });
+    }
 
     invaliderCacheNomsAnimauxPresents();
+    majInterface();
 
-    // Gestion de l'ouverture automatique post-sauvegarde (similaire au reçu fiscal de Dons)
-    if (origine === 'abandon' || origine === 'depot') {
-      const champsPrefill = {};
-      if (nomPersonne) champsPrefill.nom = nomPersonne;
-      if (prenomPersonne) champsPrefill.prenom = prenomPersonne;
+    if (echecs.length) {
+      const detail = echecs.map(function(x) { return x.a.nom + ' (' + (x.e.message || x.e) + ')'; }).join(' ; ');
+      erreur('Erreur : ' + (crees.length ? crees.length + " animal(aux) enregistré(s), mais pas : " : 'non enregistré : ') + detail +
+        (crees.length ? ". Corrigez puis cliquez de nouveau sur Enregistrer : ceux déjà enregistrés ne seront pas recréés." : ''));
+      return;
+    }
 
-      if (origine === 'abandon') {
-        if (nom) champsPrefill.nomAnimal = nom;
-        const puce = document.getElementById('arr-puce').value.trim();
-        if (puce) champsPrefill.identification = puce;
-        const sexeVal = document.getElementById('arr-sexe').value;
-        if (sexeVal === 'M') champsPrefill.sexe = 'Mâle';
-        if (sexeVal === 'F') champsPrefill.sexe = 'Femelle';
-        const naissance = document.getElementById('arr-date-naissance').value;
-        if (naissance) {
-          const [aaaa, mm, jj] = naissance.split('-');
-          champsPrefill.dateNaissance = jj + '/' + mm + '/' + aaaa;
-        }
-      }
+    // ---- Tout est enregistré ----
+    const totalCrees = lotCree.length;
+    const horsPhoto = bilans.filter(function(b) { return !b.photoOk; }).map(function(b) { return b.nom; });
+    const horsPdf = bilans.filter(function(b) { return !b.pdfOk; }).map(function(b) { return b.nom; });
+    const pPopup = document.getElementById('popup-succes').querySelector('p');
+    pPopup.textContent = totalCrees > 1 ? totalCrees + ' arrivées enregistrées avec succès.' : 'Arrivée enregistrée avec succès.';
+    if (horsPhoto.length) pPopup.textContent = (totalCrees > 1 ? 'Arrivées enregistrées' : 'Arrivée enregistrée') +
+      ", mais l'envoi de la photo a échoué" + (totalCrees > 1 ? ' (' + horsPhoto.join(', ') + ')' : '') + ' — à reprendre plus tard si besoin.';
+    if (horsPdf.length) pPopup.textContent += (totalCrees > 1 ? ' Le PDF de la fiche n\'a pas pu être déposé sur Drive (' + horsPdf.join(', ') + ').' : " Le PDF de la fiche n'a pas pu être déposé sur Drive.");
 
-      if (origine === 'depot') {
-        const especeVal = document.getElementById('arr-espece').value;
-        const estChaton = document.getElementById('arr-chaton').checked;
-        if (especeVal === 'chat') {
-          if (estChaton) champsPrefill.nombreChatons = 1;
-          else champsPrefill.nombreChats = 1;
-        } else {
-          champsPrefill.nombreAutres = 1;
-          const labelsEspece = { chien: 'Chien', lapin: 'Lapin', autre: '' };
-          champsPrefill.preciserAutre = labelsEspece[especeVal] !== undefined ? labelsEspece[especeVal] : especeVal;
-        }
-      }
-
-      const paramsUrl = [];
-      if (Object.keys(champsPrefill).length) {
-        paramsUrl.push('prefill=' + encodeURIComponent(JSON.stringify(champsPrefill)));
-      }
-      if (data) {
-        paramsUrl.push('animalId=' + encodeURIComponent(data));
-      }
-
-      const fichierCible = origine === 'abandon' ? 'abandon.html' : 'depot_chat.html';
-      const urlFiche = fichierCible + (paramsUrl.length ? '?' + paramsUrl.join('&') : '');
-
-      document.getElementById('lien-fiche').href = urlFiche;
-      document.getElementById('lien-fiche-rappel').href = urlFiche;
-      document.getElementById('rappel-fiche').style.display = 'block';
-      document.getElementById('popup-lien-fiche').style.display = 'block';
-      document.getElementById('popup-succes').classList.add('show');
+    const liens = construireLiensFiches(origine, nomPersonne, prenomPersonne, lotCree);
+    if (liens.length) {
+      afficherLiensFiches(liens);
     } else {
       document.getElementById('popup-lien-fiche').style.display = 'none';
       document.getElementById('rappel-fiche').style.display = 'none';
@@ -437,62 +533,167 @@ async function declarerArrivee() {
       setTimeout(fermerPopupSucces, 2000);
     }
 
-    ['arr-nom','arr-couleur','arr-puce','arr-nom-personne','arr-prenom-personne','arr-motif','arr-date-naissance','arr-autre-info','arr-nom-maman']
-      .forEach(function(id) { document.getElementById(id).value = ''; });
-    document.getElementById('arr-sexe').value = '';
-    document.getElementById('arr-espece').value = 'chat';
-    document.getElementById('arr-origine').value = '';
-    document.getElementById('arr-chaton').checked = false;
-    appliquerEspece();
-    var champSaisiPar = document.getElementById('saisiPar');
-    champSaisiPar.selectedIndex = 0;
-    champSaisiPar.value = '';
-    document.getElementById('arr-sterilise').checked = false;
-    document.getElementById('arr-vermifuge').checked = false;
-    document.getElementById('arr-antipuce').checked = false;
-    document.getElementById('arr-date').valueAsDate = new Date();
-    document.getElementById('photoAnimal').value = '';
-    document.getElementById('preview_Animal').innerHTML = '';
-    document.getElementById('btn_voir_animal').style.display = 'none';
-    appliquerOrigine();
+    reinitialiserFormulaire();
 
   } catch (err) {
     console.error('Erreur lors de la déclaration d\'arrivée :', err);
-    msg.textContent = 'Erreur : ' + (err.message || err);
-    msg.className = 'msg err';
+    erreur('Erreur : ' + (err.message || err));
   } finally {
     masquerPopupChargement();
   }
 }
 
+function reinitialiserFormulaire() {
+  lotCree = [];
+  ['arr-nom-personne','arr-prenom-personne','arr-motif'].forEach(function(id) { document.getElementById(id).value = ''; });
+  document.getElementById('arr-origine').value = '';
+  const champSaisiPar = document.getElementById('saisiPar');
+  champSaisiPar.selectedIndex = 0;
+  champSaisiPar.value = '';
+  document.getElementById('arr-date').valueAsDate = new Date();
+  document.getElementById('animaux').innerHTML = '';
+  ajouterCarte(0);
+  majInterface();
+  appliquerOrigine();
+}
+
+// Photo (Drive + base) et PDF de la fiche d'un animal
+async function traiterFichiersAnimal(rec, ctx) {
+  const a = rec.a;
+  let photoOk = true;
+  let pdfOk = true;
+  // La photo et le PDF se font en parallèle ; le dépôt Drive du PDF attend la fin
+  // de la photo pour ne pas créer deux fois le même dossier.
+  const promessePhoto = (async function() {
+    try {
+      photoOk = await envoyerPhotoAnimal('arrivee animal', ctx.prenomPersonne, ctx.nomPersonne, a.nom, ctx.date, a.inputPhoto);
+      if (!(await enregistrerPhotoAnimalEnBase(rec.id, 'arrivee', a.inputPhoto))) photoOk = false;
+    } catch (ePhoto) {
+      console.error('Erreur envoi photo :', ePhoto);
+      photoOk = false;
+    }
+  })();
+  try { await deposerPdfArrivee(rec.id, a, ctx, promessePhoto); }
+  catch (ePdf) { console.error('Erreur PDF arrivée :', ePdf); pdfOk = false; }
+  await promessePhoto;
+  return { nom: a.nom, photoOk: photoOk, pdfOk: pdfOk };
+}
+
+// ---------- Formulaires à compléter (abandon / dépôt) ----------
+
+const LABELS_ESPECE = { chien: 'Chien', lapin: 'Lapin', autre: '' };
+
+function construireLiensFiches(origine, nomPersonne, prenomPersonne, lot) {
+  const liens = [];
+  const base = {};
+  if (nomPersonne) base.nom = nomPersonne;
+  if (prenomPersonne) base.prenom = prenomPersonne;
+  const unique = lot.length === 1;
+
+  if (origine === 'abandon') {
+    // Un formulaire d'abandon par animal
+    lot.forEach(function(rec) {
+      const a = rec.a;
+      const prefill = Object.assign({}, base);
+      if (a.nom) prefill.nomAnimal = a.nom;
+      if (a.puce) prefill.identification = a.puce;
+      if (a.sexe === 'M') prefill.sexe = 'Mâle';
+      if (a.sexe === 'F') prefill.sexe = 'Femelle';
+      if (a.naissance) {
+        const p = a.naissance.split('-');
+        prefill.dateNaissance = p[2] + '/' + p[1] + '/' + p[0];
+      }
+      liens.push({
+        url: 'abandon.html?prefill=' + encodeURIComponent(JSON.stringify(prefill)) + '&animalId=' + encodeURIComponent(rec.id),
+        label: unique ? '' : a.nom
+      });
+    });
+  } else if (origine === 'depot') {
+    // Un seul formulaire de dépôt pour tous les animaux de la personne
+    const prefill = Object.assign({}, base);
+    let chats = 0, chatons = 0, autres = 0;
+    const precisions = [];
+    lot.forEach(function(rec) {
+      const a = rec.a;
+      if (a.espece === 'chat') { if (a.chaton) chatons++; else chats++; }
+      else {
+        autres++;
+        const lib = LABELS_ESPECE[a.espece] !== undefined ? LABELS_ESPECE[a.espece] : a.espece;
+        if (lib && precisions.indexOf(lib) < 0) precisions.push(lib);
+      }
+    });
+    if (chats) prefill.nombreChats = chats;
+    if (chatons) prefill.nombreChatons = chatons;
+    if (autres) { prefill.nombreAutres = autres; prefill.preciserAutre = precisions.join(', '); }
+    const ids = lot.map(function(rec) { return rec.id; }).filter(Boolean);
+    let url = 'depot_chat.html?prefill=' + encodeURIComponent(JSON.stringify(prefill));
+    if (ids.length) url += '&animalId=' + encodeURIComponent(ids.join(','));
+    liens.push({ url: url, label: '' });
+  }
+  return liens;
+}
+
+function afficherLiensFiches(liens) {
+  const popupLiens = document.getElementById('popup-liens');
+  const rappelLiens = document.getElementById('rappel-liens');
+  popupLiens.innerHTML = '';
+  rappelLiens.innerHTML = '';
+  const retirer = function(idx) {
+    const p = document.getElementById('popup-lien-' + idx);
+    const r = document.getElementById('rappel-lien-' + idx);
+    if (p) p.remove();
+    if (r) r.remove();
+    if (!popupLiens.children.length) {
+      document.getElementById('rappel-fiche').style.display = 'none';
+      setTimeout(fermerPopupSucces, 100);
+    }
+  };
+  liens.forEach(function(l, idx) {
+    const texte = '→ Ouvrir le formulaire' + (l.label ? ' — ' + esc(l.label) : '');
+    const mk = function(id, style, prefixe) {
+      const d = document.createElement('div');
+      d.id = id;
+      d.style.cssText = style;
+      d.innerHTML = prefixe + '<a href="' + l.url + '" target="_blank" style="color:var(--orange);font-weight:bold;">' + texte + '</a>';
+      d.querySelector('a').addEventListener('click', function() { retirer(idx); });
+      return d;
+    };
+    popupLiens.appendChild(mk('popup-lien-' + idx, 'font-size:15px;margin-bottom:6px;', ''));
+    rappelLiens.appendChild(mk('rappel-lien-' + idx, 'margin:2px 0;', 'Formulaire à compléter : '));
+  });
+  document.getElementById('rappel-fiche').style.display = 'block';
+  document.getElementById('popup-lien-fiche').style.display = 'block';
+  document.getElementById('popup-succes').classList.add('show');
+}
+
 // Fiche d'arrivée en PDF (HTML autonome : cette page n'est pas un formulaire imprimable)
-async function deposerPdfArrivee(animalId, nom, date, fichierPhoto, attendreAvantDrive) {
-  const v = id => (document.getElementById(id).value || '').trim();
-  const lib = id => { const e = document.getElementById(id); return e.tagName === 'SELECT' ? (e.options[e.selectedIndex]?.text || '') : e.value.trim(); };
-  const esc = x => String(x || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
-  const photo = fichierPhoto ? await new Promise(res => redimensionnerImage(fichierPhoto, b64 => res(b64 ? 'data:image/jpeg;base64,' + b64 : ''), 800)) : '';
-  const cases = [['arr-sterilise','Stérilisé(e)'],['arr-vermifuge','Vermifugé(e)'],['arr-antipuce','Antipuce'],['arr-chaton','Chaton']]
-    .filter(c => document.getElementById(c[0]).checked).map(c => c[1]).join(', ');
+async function deposerPdfArrivee(animalId, a, ctx, attendreAvantDrive) {
+  const nom = a.nom;
+  const date = ctx.date;
+  const lib = function(id) { const e = document.getElementById(id); return e.tagName === 'SELECT' ? ((e.options[e.selectedIndex] && e.options[e.selectedIndex].text) || '') : e.value.trim(); };
+  const photo = a.fichierPhoto ? await new Promise(function(res) { redimensionnerImage(a.fichierPhoto, function(b64) { res(b64 ? 'data:image/jpeg;base64,' + b64 : ''); }, 800); }) : '';
+  const cases = [[a.sterilise,'Stérilisé(e)'],[a.vermifuge,'Vermifugé(e)'],[a.antipuce,'Antipuce'],[a.chaton,'Chaton']]
+    .filter(function(c) { return c[0]; }).map(function(c) { return c[1]; }).join(', ');
   const lignes = [
-    ['Nom', nom], ['Espèce', lib('arr-espece')], ['Sexe', lib('arr-sexe')], ['Couleur', v('arr-couleur')],
-    ['Date de naissance', v('arr-date-naissance')], ['Puce', v('arr-puce')], ['Nom de la maman', v('arr-nom-maman')],
+    ['Nom', nom], ['Espèce', a.libEspece], ['Sexe', a.libSexe], ['Couleur', a.couleur],
+    ['Date de naissance', a.naissance], ['Puce', a.puce], ['Nom de la maman', a.maman],
     ["Origine de l'arrivée", lib('arr-origine')], ["Date d'arrivée", date],
-    ['Personne à l\'origine', (v('arr-prenom-personne') + ' ' + v('arr-nom-personne')).trim()], ['Commune / motif', v('arr-motif')],
-    ['Informations', cases], ['Autres informations', v('arr-autre-info')], ['Saisi par', lib('saisiPar')]
-  ].filter(l => l[1]);
+    ["Personne à l'origine", (ctx.prenomPersonne + ' ' + ctx.nomPersonne).trim()], ['Commune / motif', ctx.motif],
+    ['Informations', cases], ['Autres informations', a.autre], ['Saisi par', lib('saisiPar')]
+  ].filter(function(l) { return l[1]; });
   let html = '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><style>' +
     'body{font-family:Arial,sans-serif;color:#3d2b1f;margin:32px;font-size:13px;} h1{font-size:20px;color:#c96b2a;margin:0 0 4px;}' +
     '.sous{color:#8a7968;margin-bottom:18px;} table{border-collapse:collapse;width:100%;} td{padding:6px 8px;border-bottom:1px solid #eee;vertical-align:top;}' +
     'td:first-child{width:200px;color:#8a7968;text-transform:uppercase;font-size:11px;} img.photo{max-width:260px;max-height:200px;border:1px solid #ccc;border-radius:6px;margin:14px 0;display:block;}' +
     '</style></head><body><img src="logo_arche.png" style="height:60px;"><h1>Fiche d\'arrivée — ' + esc(nom) + '</h1><div class="sous">L\'Arche de Mallo — ' + esc(date) + '</div>' +
     (photo ? '<img class="photo" src="' + photo + '">' : '') +
-    '<table>' + lignes.map(l => '<tr><td>' + esc(l[0]) + '</td><td>' + esc(l[1]) + '</td></tr>').join('') + '</table></body></html>';
+    '<table>' + lignes.map(function(l) { return '<tr><td>' + esc(l[0]) + '</td><td>' + esc(l[1]) + '</td></tr>'; }).join('') + '</table></body></html>';
   html = await _logoEnBase64DansHtml(html);
   const pdfBytes = await genererPdfDepuisHtml(html);
   const filename = ['Arrivee', nom || 'Animal', date].filter(Boolean).join('_').replace(/\s+/g, '_');
   if (attendreAvantDrive) await attendreAvantDrive;
   await enregistrerPdfDrive({
-    onglet: 'arrivee animal', prenom: v('arr-prenom-personne'), nom: v('arr-nom-personne'), animal: nom,
+    onglet: 'arrivee animal', prenom: ctx.prenomPersonne, nom: ctx.nomPersonne, animal: nom,
     dateDossier: date, filename: filename, pdfBytes: pdfBytes,
     tableSource: 'animaux', enregistrementId: animalId, typeFichier: "Fiche d'arrivée"
   });
