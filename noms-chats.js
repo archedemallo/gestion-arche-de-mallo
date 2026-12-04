@@ -65,10 +65,19 @@ function invaliderCacheNomsAnimauxPresents() { _cacheNomsAnimauxPresents = null;
  * @returns {Promise<string|null>} le nom proposé, ou null si la banque
  *                                  est entièrement épuisée (cas très
  *                                  improbable).
+ *
+ * @param {{eviterPresents?:boolean, exclure?:string[]}} [options]
+ *        eviterPresents (défaut true) : écarter les noms des animaux présents ;
+ *        exclure : autres noms à écarter (ex. autres animaux du même formulaire).
  */
-async function proposerNomAleatoireChat(dernierNomPropose) {
-  const pris = await _nomsAnimauxPresentsActuels();
-  let candidats = BANQUE_NOMS_CHATS.filter(n => !pris.has(n.toUpperCase()));
+async function proposerNomAleatoireChat(dernierNomPropose, options) {
+  options = options || {};
+  // eviterPresents === false : on ne tient plus compte des animaux présents
+  // (par défaut, ou si true : un nom déjà porté par un animal présent n'est jamais proposé).
+  const pris = options.eviterPresents === false ? new Set() : await _nomsAnimauxPresentsActuels();
+  // exclure : noms à ne pas proposer non plus (ex. autres animaux du même formulaire).
+  const exclus = new Set((options.exclure || []).map(n => String(n || '').trim().toUpperCase()).filter(Boolean));
+  let candidats = BANQUE_NOMS_CHATS.filter(n => !pris.has(n.toUpperCase()) && !exclus.has(n.toUpperCase()));
   if (dernierNomPropose && candidats.length > 1) {
     candidats = candidats.filter(n => n.toUpperCase() !== String(dernierNomPropose).trim().toUpperCase());
   }
