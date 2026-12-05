@@ -443,6 +443,25 @@ async function declarerArrivee() {
     if (!a.nom) { erreur('Le nom est obligatoire' + de(a) + '.'); return; }
   }
   if (!origine) { erreur("L'origine est obligatoire."); return; }
+  // Dates incohérentes (année à 5 chiffres, date future...) : on bloque pour pouvoir corriger
+  const annee = new Date().getFullYear();
+  const dateOk = function(v, anneeMin, futurOk) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
+    if (!m) return false;
+    const a = +m[1];
+    if (a < anneeMin || a > annee + (futurOk ? 1 : 0)) return false;
+    const d = new Date(a, +m[2] - 1, +m[3]);
+    if (d.getMonth() !== +m[2] - 1 || d.getDate() !== +m[3]) return false;
+    return futurOk || d <= new Date();
+  };
+  if (date && !dateOk(date, 2000, false)) { erreur("La date d'arrivée n'est pas valide (année ou jour incohérent, ou date dans le futur)."); document.getElementById('arr-date').focus(); return; }
+  for (const a of aFaire) {
+    if (a.naissance && !dateOk(a.naissance, 1990, false)) {
+      erreur('La date de naissance n\'est pas valide' + de(a) + ' (année ou jour incohérent, ou date dans le futur).');
+      champ(a.i, 'a-naissance').focus();
+      return;
+    }
+  }
   for (const a of aFaire) {
     if (!a.couleur) { erreur('La couleur est obligatoire' + de(a) + '.'); return; }
   }
