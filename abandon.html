@@ -75,6 +75,7 @@
     <!-- Animal -->
     <div class="section">
         <p class="bold underline">Animal :</p>
+        <p class="bold" id="titre-animal-1" style="display:none;">Animal 1 :</p>
         <p><span class="blue">Nom :</span>
             <input type="text" class="editable editable-long" id="nomAnimal" placeholder="Nom de l'animal">
         </p>
@@ -92,6 +93,11 @@
         </p>
         <p><span class="blue">Date de naissance / âge approximatif :</span>
             <input type="text" class="editable editable-medium" id="dateNaissance" placeholder="Date de naissance ou âge approximatif">
+        </p>
+        <div id="animaux-supplementaires"></div>
+        <p class="no-print">
+            <button type="button" class="btn" style="padding:6px 12px;" onclick="ajouterAnimalAbandon()">+ Ajouter un autre animal à ce formulaire</button>
+            <button type="button" class="btn" id="btn-retirer-animal" style="padding:6px 12px;display:none;" onclick="retirerAnimalAbandon()">− Retirer le dernier animal</button>
         </p>
         <p class="blue">Cause de l'abandon :</p>
         <input type="text" class="editable editable-long" id="causeAbandon1" data-required="true" data-label="Cause de l'abandon" style="width:65%;display:block !important;margin-bottom:6px;">
@@ -198,11 +204,11 @@
         <p>
             Je soussigné(e)
             <input type="text" class="editable editable-long" id="nomAttestation" placeholder="Nom et prénom">
-            propriétaire du dit animal mentionné plus haut, déclare par la présente que je confie et cède
-            définitivement mon animal à l'association L'Arche de Mallo.
+            propriétaire <span id="att-animal1">du dit animal mentionné</span> plus haut, déclare par la présente que je confie et cède
+            définitivement <span id="att-animal2">mon animal</span> à l'association L'Arche de Mallo.
         </p>
         <p>Il est donc convenu par la signature de ce document que je n'aurai plus aucun droit de
-        propriété et de responsabilité sur l'animal ci-haut mentionné dès signature du présent contrat.</p>
+        propriété et de responsabilité sur <span id="att-animal3">l'animal ci-haut mentionné</span> dès signature du présent contrat.</p>
     </div>
 
 
@@ -266,6 +272,61 @@
         contexte: 'recherche',
         champsModifiables: { identification: 'puce', dateNaissance: 'date_naissance' }
     });
+
+    // Plusieurs animaux sur un seul formulaire (une seule signature) : l'animal 1 est
+    // le bloc d'origine, les suivants sont ajoutés ici (ids nomAnimal2, identification2...).
+    var animauxSup = [];
+    var abandonsDejaCrees = {};   // animalId -> id de l'abandon déjà créé (jamais recréé en cas de nouvel essai)
+
+    function majMultiAnimaux() {
+        var multi = animauxSup.length > 0;
+        document.getElementById('titre-animal-1').style.display = multi ? '' : 'none';
+        document.getElementById('btn-retirer-animal').style.display = multi ? '' : 'none';
+        document.getElementById('att-animal1').textContent = multi ? 'des dits animaux mentionnés' : 'du dit animal mentionné';
+        document.getElementById('att-animal2').textContent = multi ? 'mes animaux' : 'mon animal';
+        document.getElementById('att-animal3').textContent = multi ? 'les animaux ci-haut mentionnés' : "l'animal ci-haut mentionné";
+    }
+
+    function ajouterAnimalAbandon(idPreselection) {
+        var n = animauxSup.length + 2;
+        var bloc = document.createElement('div');
+        bloc.id = 'bloc-animal-' + n;
+        bloc.innerHTML =
+            '<p class="bold" style="margin-top:14px;">Animal ' + n + ' :</p>' +
+            '<p><span class="blue">Nom :</span> <input type="text" class="editable editable-long" id="nomAnimal' + n + '" placeholder="Nom de l\'animal"></p>' +
+            '<p><span class="blue">Puce ou tatouage :</span> <input type="text" class="editable editable-medium" id="identification' + n + '" placeholder="Numéro d\'identification"></p>' +
+            '<p><span class="blue">Sexe :</span> ' +
+                '<span class="clickable-row" onclick="toggleCheck(this, \'sexe' + n + '\')"><span class="checkbox" data-group="sexe' + n + '"></span> Mâle</span> ' +
+                '<span class="clickable-row" onclick="toggleCheck(this, \'sexe' + n + '\')"><span class="checkbox" data-group="sexe' + n + '"></span> Femelle</span></p>' +
+            '<p><span class="blue">Date de naissance / âge approximatif :</span> <input type="text" class="editable editable-medium" id="dateNaissance' + n + '" placeholder="Date de naissance ou âge approximatif"></p>';
+        document.getElementById('animaux-supplementaires').appendChild(bloc);
+        var champsModifiables = {};
+        champsModifiables['identification' + n] = 'puce';
+        champsModifiables['dateNaissance' + n] = 'date_naissance';
+        var sel = initSelecteurAnimal({
+            inputId: 'nomAnimal' + n,
+            contexte: 'recherche',
+            champsModifiables: champsModifiables,
+            apresSelection: function(d) {
+                var sx = d && d.animal ? d.animal.sexe : '';
+                cocherGroupeParLibelle('sexe' + n, sx === 'M' ? 'Mâle' : (sx === 'F' ? 'Femelle' : ''));
+            }
+        });
+        animauxSup.push({ n: n, selecteur: sel });
+        majMultiAnimaux();
+        if (idPreselection) sel.selectionner(idPreselection);
+    }
+
+    function retirerAnimalAbandon() {
+        var dernier = animauxSup[animauxSup.length - 1];
+        if (!dernier) return;
+        var nom = document.getElementById('nomAnimal' + dernier.n).value;
+        if (nom && !confirm("Retirer l'animal " + dernier.n + ' (' + nom + ') de ce formulaire ?')) return;
+        var bloc = document.getElementById('bloc-animal-' + dernier.n);
+        if (bloc) bloc.remove();
+        animauxSup.pop();
+        majMultiAnimaux();
+    }
 
     var today = new Date().toISOString().split('T')[0];
     ['dateAdoption', 'dateFait'].forEach(function(id) {
@@ -372,18 +433,29 @@ chargerListeSaisisseurs();
             afficherMessage('⚠️ Veuillez remplir les champs obligatoires :<br><br>• ' + missing.join('<br>• '), 'erreur');
             return;
         }
-        if (!selecteurAnimal || !selecteurAnimal.getAnimalId()) {
-            afficherMessage('⚠️ Sélectionnez un animal existant dans la liste (tapez son nom ou son numéro).', 'erreur');
-            return;
-        }
         var data = collectFormData();
         data.onglet = 'abandon';
         data.signatureImage = getSignatureImage();
 
-        var dateNaissanceValide = parseDateNaissanceLibre(data.dateNaissance);
-        if (data.dateNaissance && !dateNaissanceValide) {
-            if (!confirm('La date de naissance ("' + data.dateNaissance + '") n\'est pas une date reconnue (JJ/MM/AAAA) : elle restera sur le document imprimé, mais ne sera pas enregistrée sur la fiche de l\'animal. Continuer ?')) return;
+        // Liste des animaux du formulaire (animal 1 + animaux ajoutés)
+        var listeAnimaux = [{ nom: data.nomAnimal, identification: data.identification, naissanceTexte: data.dateNaissance, selecteur: selecteurAnimal }]
+            .concat(animauxSup.map(function(x) {
+                return { nom: data['nomAnimal' + x.n], identification: data['identification' + x.n], naissanceTexte: data['dateNaissance' + x.n], selecteur: x.selecteur };
+            }));
+        var multiAnimaux = listeAnimaux.length > 1;
+        for (var iA = 0; iA < listeAnimaux.length; iA++) {
+            var an = listeAnimaux[iA];
+            if (!an.selecteur || !an.selecteur.getAnimalId()) {
+                afficherMessage('⚠️ Sélectionnez un animal existant dans la liste' + (multiAnimaux ? ' (animal ' + (iA + 1) + ')' : '') + ' (tapez son nom ou son numéro).', 'erreur');
+                return;
+            }
+            an.naissanceValide = parseDateNaissanceLibre(an.naissanceTexte);
+            if (an.naissanceTexte && !an.naissanceValide) {
+                if (!confirm('La date de naissance ("' + an.naissanceTexte + '"' + (multiAnimaux ? ', animal ' + (iA + 1) : '') + ') n\'est pas une date reconnue (JJ/MM/AAAA) : elle restera sur le document imprimé, mais ne sera pas enregistrée sur la fiche de l\'animal. Continuer ?')) return;
+            }
         }
+        var nomsAnimaux = listeAnimaux.map(function(x) { return x.nom; }).filter(Boolean);
+        data.nomAnimal = nomsAnimaux.join(', ');
 
         var causeAbandon = [data.causeAbandon1, data.causeAbandon2].filter(Boolean).join('; ');
         var qualites = [data.qualites1, data.qualites2].filter(Boolean).join('; ');
@@ -393,33 +465,46 @@ chargerListeSaisisseurs();
         afficherPopupChargement();
 
         try {
-            const { data: abandonId, error } = await supabaseClient.rpc('creer_abandon', {
-                p_nom: data.nom,
-                p_prenom: data.prenom,
-                p_adresse: data.adresse,
-                p_code_postal: data.codePostal,
-                p_ville: data.ville,
-                p_telephone: data.telephone,
-                p_email: data.email,
-                p_nom_animal: data.nomAnimal,
-                p_date_naissance_animal: dateNaissanceValide,
-                p_identification: data.identification,
-                p_cause_abandon: causeAbandon || null,
-                p_qualites: qualites || null,
-                p_defauts: defauts || null,
-                p_probleme_sante: problemeSante || null,
-                p_vaccins: data.vaccins,
-                p_nom_attestation: data.nomAttestation,
-                p_date_fait: data.dateFait || null,
-                p_saisi_par_id: data.saisiPar || null,
-                p_animal_id: selecteurAnimal.getAnimalId()
-            });
-
-            if (error) throw error;
+            // Un abandon par animal en base, mais UN SEUL formulaire signé / PDF / mail.
+            // Créés l'un après l'autre : la fonction SQL retrouve ou crée la personne.
+            var abandonIds = [];
+            for (var k = 0; k < listeAnimaux.length; k++) {
+                var animal = listeAnimaux[k];
+                var animalIdK = animal.selecteur.getAnimalId();
+                if (abandonsDejaCrees[animalIdK]) { abandonIds.push(abandonsDejaCrees[animalIdK]); continue; }
+                const { data: abandonIdK, error: errorK } = await supabaseClient.rpc('creer_abandon', {
+                    p_nom: data.nom,
+                    p_prenom: data.prenom,
+                    p_adresse: data.adresse,
+                    p_code_postal: data.codePostal,
+                    p_ville: data.ville,
+                    p_telephone: data.telephone,
+                    p_email: data.email,
+                    p_nom_animal: animal.nom,
+                    p_date_naissance_animal: animal.naissanceValide,
+                    p_identification: animal.identification,
+                    p_cause_abandon: causeAbandon || null,
+                    p_qualites: qualites || null,
+                    p_defauts: defauts || null,
+                    p_probleme_sante: problemeSante || null,
+                    p_vaccins: data.vaccins,
+                    p_nom_attestation: data.nomAttestation,
+                    p_date_fait: data.dateFait || null,
+                    p_saisi_par_id: data.saisiPar || null,
+                    p_animal_id: animalIdK
+                });
+                if (errorK) {
+                    throw new Error((multiAnimaux ? 'animal ' + (k + 1) + ' (' + (animal.nom || '') + ') : ' : '') + (errorK.message || errorK) +
+                        (abandonIds.length ? ' — les animaux précédents sont déjà enregistrés : cliquez de nouveau sur Enregistrer pour terminer.' : ''));
+                }
+                abandonsDejaCrees[animalIdK] = abandonIdK;
+                abandonIds.push(abandonIdK);
+            }
+            var abandonId = abandonIds[0];
 
             var avertissementMail = '';
             if (ENVOYER_PDF_MAIL) {
-                data.filename = buildFilename(data);
+                data.filename = buildFilename(Object.assign({}, data, { nomAnimal: nomsAnimaux.join(' ') }));
                 try {
                     const pdfBytes = await genererPdfFormulaire();
                     // Mail et dépôt Drive en parallèle (au lieu de l'un après l'autre)
@@ -445,6 +530,18 @@ chargerListeSaisisseurs();
                             typeFichier: "Formulaire d'abandon"
                         })
                     ]);
+                    // Le même PDF (déposé une seule fois sur Drive) est rattaché aux abandons des autres animaux
+                    if (_rDrive.status === 'fulfilled' && abandonIds.length > 1) {
+                        const { error: errLiensPdf } = await supabaseClient.from('soumission_fichiers').insert(
+                            abandonIds.slice(1).map(function(idAb) {
+                                return { table_source: 'abandons', enregistrement_id: idAb, type_fichier: "Formulaire d'abandon", url: _rDrive.value };
+                            })
+                        );
+                        if (errLiensPdf) {
+                            console.error('Rattachement du PDF aux autres animaux impossible :', errLiensPdf);
+                            avertissementMail += ' ⚠️ Le PDF n\'a pas pu être rattaché aux autres animaux (' + (errLiensPdf.message || errLiensPdf) + ').';
+                        }
+                    }
                     if (_rDrive.status === 'rejected') {
                         var eDrive = _rDrive.reason;
                         console.error('Erreur dépôt Drive :', eDrive);
@@ -477,9 +574,11 @@ chargerListeSaisisseurs();
 // utilise la vraie sélection du sélecteur d'animal (pas juste du texte), pour
 // que la déclaration reste bien liée à cet animal en base.
 document.addEventListener('DOMContentLoaded', function() {
-    var animalId = new URLSearchParams(window.location.search).get('animalId');
-    if (animalId && typeof selecteurAnimal !== 'undefined' && selecteurAnimal && typeof selecteurAnimal.selectionner === 'function') {
-        selecteurAnimal.selectionner(animalId);
+    // ?animalId=id1,id2,... : le 1er animal remplit le bloc d'origine, les suivants sont ajoutés.
+    var animalIds = (new URLSearchParams(window.location.search).get('animalId') || '').split(',').map(function(x) { return x.trim(); }).filter(Boolean);
+    if (animalIds.length && typeof selecteurAnimal !== 'undefined' && selecteurAnimal && typeof selecteurAnimal.selectionner === 'function') {
+        selecteurAnimal.selectionner(animalIds[0]);
+        animalIds.slice(1).forEach(function(id) { ajouterAnimalAbandon(id); });
     }
     initSelecteurPersonne({
         nomId: 'nom',
