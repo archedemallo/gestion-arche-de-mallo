@@ -591,22 +591,22 @@ function construireLiensFiches(origine, nomPersonne, prenomPersonne, lot) {
   const unique = lot.length === 1;
 
   if (origine === 'abandon') {
-    // Un formulaire d'abandon par animal
-    lot.forEach(function(rec) {
-      const a = rec.a;
-      const prefill = Object.assign({}, base);
-      if (a.nom) prefill.nomAnimal = a.nom;
-      if (a.puce) prefill.identification = a.puce;
-      if (a.sexe === 'M') prefill.sexe = 'Mâle';
-      if (a.sexe === 'F') prefill.sexe = 'Femelle';
-      if (a.naissance) {
-        const p = a.naissance.split('-');
-        prefill.dateNaissance = p[2] + '/' + p[1] + '/' + p[0];
-      }
-      liens.push({
-        url: 'abandon.html?prefill=' + encodeURIComponent(JSON.stringify(prefill)) + '&animalId=' + encodeURIComponent(rec.id),
-        label: unique ? '' : a.nom
-      });
+    // Un seul formulaire d'abandon (une seule signature) pour tous les animaux ;
+    // les champs du 1er animal sont pré-remplis, les autres sont ajoutés via animalId.
+    const premier = lot[0].a;
+    const prefill = Object.assign({}, base);
+    if (premier.nom) prefill.nomAnimal = premier.nom;
+    if (premier.puce) prefill.identification = premier.puce;
+    if (premier.sexe === 'M') prefill.sexe = 'Mâle';
+    if (premier.sexe === 'F') prefill.sexe = 'Femelle';
+    if (premier.naissance) {
+      const p = premier.naissance.split('-');
+      prefill.dateNaissance = p[2] + '/' + p[1] + '/' + p[0];
+    }
+    const ids = lot.map(function(rec) { return rec.id; }).filter(Boolean);
+    liens.push({
+      url: 'abandon.html?prefill=' + encodeURIComponent(JSON.stringify(prefill)) + '&animalId=' + encodeURIComponent(ids.join(',')),
+      label: ''
     });
   } else if (origine === 'depot') {
     // Un seul formulaire de dépôt pour tous les animaux de la personne
