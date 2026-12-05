@@ -72,10 +72,13 @@
         </p>
     </div>
 
+    <!-- Cause de l'abandon : commune à tous les animaux quand il y en a plusieurs
+         (le bloc #bloc-cause est déplacé ici par majMultiAnimaux) -->
+    <div class="section" id="slot-cause-multi" style="display:none;"></div>
+
     <!-- Animal -->
     <div class="section">
-        <p class="bold underline">Animal :</p>
-        <p class="bold" id="titre-animal-1" style="display:none;">Animal 1 :</p>
+        <p class="bold underline" id="titre-animal-1">Animal :</p>
         <p><span class="blue">Nom :</span>
             <input type="text" class="editable editable-long" id="nomAnimal" placeholder="Nom de l'animal">
         </p>
@@ -94,14 +97,11 @@
         <p><span class="blue">Date de naissance / âge approximatif :</span>
             <input type="text" class="editable editable-medium" id="dateNaissance" placeholder="Date de naissance ou âge approximatif">
         </p>
-        <div id="animaux-supplementaires"></div>
-        <p class="no-print">
-            <button type="button" class="btn" style="padding:6px 12px;" onclick="ajouterAnimalAbandon()">+ Ajouter un autre animal à ce formulaire</button>
-            <button type="button" class="btn" id="btn-retirer-animal" style="padding:6px 12px;display:none;" onclick="retirerAnimalAbandon()">− Retirer le dernier animal</button>
-        </p>
-        <p class="blue">Cause de l'abandon :</p>
-        <input type="text" class="editable editable-long" id="causeAbandon1" data-required="true" data-label="Cause de l'abandon" style="width:65%;display:block !important;margin-bottom:6px;">
-        <input type="text" class="editable editable-long" id="causeAbandon2" style="width:65%;display:block !important;">
+        <div id="bloc-cause">
+            <p class="blue" id="lbl-cause">Cause de l'abandon :</p>
+            <input type="text" class="editable editable-long" id="causeAbandon1" data-required="true" data-label="Cause de l'abandon" style="width:65%;display:block !important;margin-bottom:6px;">
+            <input type="text" class="editable editable-long" id="causeAbandon2" style="width:65%;display:block !important;">
+        </div>
     </div>
 
     <!-- Comportement -->
@@ -176,6 +176,13 @@
                 <p class="blue">Problème de santé :</p>
         <input type="text" class="editable editable-long" id="problemeSante1" style="width:65%;display:block !important;margin-bottom:6px;">
         <input type="text" class="editable editable-long" id="problemeSante2" style="width:65%;display:block !important;">
+    </div>
+
+    <!-- Animaux supplémentaires : chacun avec son identité, son comportement et ses soins -->
+    <div id="animaux-supplementaires"></div>
+    <div class="no-print" style="margin:8px 0 14px;">
+        <button type="button" class="btn" style="padding:6px 12px;" onclick="ajouterAnimalAbandon()">+ Ajouter un autre animal à ce formulaire</button>
+        <button type="button" class="btn" id="btn-retirer-animal" style="padding:6px 12px;display:none;" onclick="retirerAnimalAbandon()">− Retirer le dernier animal</button>
     </div>
 
     <!-- Administratif -->
@@ -280,25 +287,60 @@
 
     function majMultiAnimaux() {
         var multi = animauxSup.length > 0;
-        document.getElementById('titre-animal-1').style.display = multi ? '' : 'none';
+        document.getElementById('titre-animal-1').textContent = multi ? 'Animal 1 :' : 'Animal :';
         document.getElementById('btn-retirer-animal').style.display = multi ? '' : 'none';
         document.getElementById('att-animal1').textContent = multi ? 'des dits animaux mentionnés' : 'du dit animal mentionné';
         document.getElementById('att-animal2').textContent = multi ? 'mes animaux' : 'mon animal';
         document.getElementById('att-animal3').textContent = multi ? 'les animaux ci-haut mentionnés' : "l'animal ci-haut mentionné";
+        // La cause de l'abandon est commune : avec plusieurs animaux, elle passe avant le 1er animal
+        var bloc = document.getElementById('bloc-cause');
+        var slot = document.getElementById('slot-cause-multi');
+        var parentSimple = document.getElementById('titre-animal-1').parentNode;
+        document.getElementById('lbl-cause').textContent = multi ? "Cause de l'abandon (commune à tous les animaux) :" : "Cause de l'abandon :";
+        if (multi) { slot.appendChild(bloc); slot.style.display = ''; }
+        else { parentSimple.appendChild(bloc); slot.style.display = 'none'; }
+    }
+
+    function caseOption(groupe, libelle) {
+        return '<span class="clickable-row" onclick="toggleCheck(this, \'' + groupe + '\')"><span class="checkbox" data-group="' + groupe + '"></span> ' + libelle + '</span> ';
+    }
+    function champLongAnimal(id, dernier) {
+        return '<input type="text" class="editable editable-long" id="' + id + '" style="width:65%;display:block !important;' + (dernier ? '' : 'margin-bottom:6px;') + '">';
+    }
+
+    // Bloc complet d'un animal supplémentaire : identité + comportement + soins vétérinaires
+    function htmlBlocAnimal(n) {
+        return '' +
+        '<div class="section">' +
+            '<p class="bold underline">Animal ' + n + ' :</p>' +
+            '<p><span class="blue">Nom :</span> <input type="text" class="editable editable-long" id="nomAnimal' + n + '" placeholder="Nom de l\'animal"></p>' +
+            '<p><span class="blue">Puce ou tatouage :</span> <input type="text" class="editable editable-medium" id="identification' + n + '" placeholder="Numéro d\'identification"></p>' +
+            '<p><span class="blue">Sexe :</span> ' + caseOption('sexe' + n, 'Mâle') + caseOption('sexe' + n, 'Femelle') + '</p>' +
+            '<p><span class="blue">Date de naissance / âge approximatif :</span> <input type="text" class="editable editable-medium" id="dateNaissance' + n + '" placeholder="Date de naissance ou âge approximatif"></p>' +
+        '</div>' +
+        '<div class="section">' +
+            '<p class="bold underline">Comportement :</p>' +
+            '<p><span class="blue">Qualités :</span></p>' + champLongAnimal('qualites1_' + n) + champLongAnimal('qualites2_' + n, true) +
+            '<p><span class="blue">Défauts :</span></p>' + champLongAnimal('defauts1_' + n) + champLongAnimal('defauts2_' + n, true) +
+            '<p><span class="blue">Lieu de vie :</span> <span id="bloc_lieuvie' + n + '">' +
+                caseOption('lieuvie' + n, 'Intérieur') + caseOption('lieuvie' + n, 'Extérieur') + caseOption('lieuvie' + n, 'Intérieur et Extérieur') + '</span></p>' +
+            '<p><span class="bold">Habitué à sortir :</span> ' + caseOption('sortir' + n, 'Oui') + caseOption('sortir' + n, 'Non') + '</p>' +
+            '<p><span class="blue">Autres animaux :</span> ' + caseOption('autresAnimaux' + n, 'Oui') + caseOption('autresAnimaux' + n, 'Non') + '</p>' +
+        '</div>' +
+        '<div class="section">' +
+            '<p class="bold underline">Soins vétérinaires :</p>' +
+            '<p><span class="blue">Identification :</span> ' + caseOption('identificationVeto' + n, 'Oui') + caseOption('identificationVeto' + n, 'Non') + '</p>' +
+            '<p><span class="blue">Castré/stérilisé :</span> ' + caseOption('sterilise' + n, 'Oui') + caseOption('sterilise' + n, 'Non') + '</p>' +
+            '<p><span class="blue">Vaccins :</span> <input type="text" class="editable" id="vaccins_' + n + '" style="width:65%;display:block !important;margin-top:4px;"></p>' +
+            '<p class="blue">Problème de santé :</p>' + champLongAnimal('problemeSante1_' + n) + champLongAnimal('problemeSante2_' + n, true) +
+        '</div>';
     }
 
     function ajouterAnimalAbandon(idPreselection) {
         var n = animauxSup.length + 2;
         var bloc = document.createElement('div');
         bloc.id = 'bloc-animal-' + n;
-        bloc.innerHTML =
-            '<p class="bold" style="margin-top:14px;">Animal ' + n + ' :</p>' +
-            '<p><span class="blue">Nom :</span> <input type="text" class="editable editable-long" id="nomAnimal' + n + '" placeholder="Nom de l\'animal"></p>' +
-            '<p><span class="blue">Puce ou tatouage :</span> <input type="text" class="editable editable-medium" id="identification' + n + '" placeholder="Numéro d\'identification"></p>' +
-            '<p><span class="blue">Sexe :</span> ' +
-                '<span class="clickable-row" onclick="toggleCheck(this, \'sexe' + n + '\')"><span class="checkbox" data-group="sexe' + n + '"></span> Mâle</span> ' +
-                '<span class="clickable-row" onclick="toggleCheck(this, \'sexe' + n + '\')"><span class="checkbox" data-group="sexe' + n + '"></span> Femelle</span></p>' +
-            '<p><span class="blue">Date de naissance / âge approximatif :</span> <input type="text" class="editable editable-medium" id="dateNaissance' + n + '" placeholder="Date de naissance ou âge approximatif"></p>';
+        bloc.innerHTML = htmlBlocAnimal(n);
         document.getElementById('animaux-supplementaires').appendChild(bloc);
         var champsModifiables = {};
         champsModifiables['identification' + n] = 'puce';
@@ -315,6 +357,74 @@
         animauxSup.push({ n: n, selecteur: sel });
         majMultiAnimaux();
         if (idPreselection) sel.selectionner(idPreselection);
+    }
+
+    // Valeurs « comportement / soins » d'un animal (n = 1 : champs d'origine)
+    function valeursBlocAnimal(data, n) {
+        var g = function(base) { return n === 1 ? data[base] : data[base + '_' + n]; };
+        var joindre = function(a, b) { return [a, b].filter(Boolean).join('; '); };
+        return {
+            qualites: joindre(g('qualites1'), g('qualites2')),
+            defauts: joindre(g('defauts1'), g('defauts2')),
+            problemeSante: joindre(g('problemeSante1'), g('problemeSante2')),
+            vaccins: g('vaccins')
+        };
+    }
+
+    // Résumé du mail avec plusieurs animaux : au lieu des champs bruts (nomAnimal2, dateNaissance2...),
+    // un bloc lisible « Animal 1 — Nom », « Animal 1 — Date de naissance »... par animal,
+    // placé à l'endroit où apparaissait l'animal 1.
+    function donneesMailAbandon(data, listeAnimaux) {
+        var champAnimal = /^(nomAnimal|identification|dateNaissance|qualites1|qualites2|defauts1|defauts2|vaccins|problemeSante1|problemeSante2)(_?\d+)?$/;
+        var sexeDe = function(n) {
+            var c = document.querySelector('.checkbox[data-group="sexe' + (n === 1 ? '' : n) + '"].checked');
+            return c ? c.parentElement.textContent.trim() : '';
+        };
+        var blocs = {};
+        listeAnimaux.forEach(function(an, i) {
+            var n = i + 1, pre = 'Animal ' + n + ' — ';
+            blocs[pre + 'Nom'] = an.nom;
+            blocs[pre + 'N° puce / tatouage'] = an.identification;
+            blocs[pre + 'Sexe'] = sexeDe(n);
+            blocs[pre + 'Date de naissance'] = an.naissanceTexte;
+            blocs[pre + 'Qualités'] = an.qualites;
+            blocs[pre + 'Défauts'] = an.defauts;
+            blocs[pre + 'Vaccins'] = an.vaccins;
+            blocs[pre + 'Problème de santé'] = an.problemeSante;
+        });
+        var sortie = {};
+        var insere = false;
+        Object.keys(data).forEach(function(k) {
+            if (champAnimal.test(k) || k === 'sexe') {
+                if (!insere) { Object.keys(blocs).forEach(function(b) { sortie[b] = blocs[b]; }); insere = true; }
+                return;
+            }
+            sortie[k] = data[k];
+        });
+        if (!insere) Object.keys(blocs).forEach(function(b) { sortie[b] = blocs[b]; });
+        return sortie;
+    }
+
+    // Contrôle du champ « date de naissance / âge approximatif » (texte libre).
+    // - texte vide, date valide ou âge en toutes lettres ("2 ans") : accepté
+    // - ce qui ressemble à une date mais est faux (20020-09-15, 31/02/2024, date future...) : BLOQUÉ
+    function controlerDateNaissance(texte) {
+        var t = String(texte || '').trim();
+        if (!t) return { valeur: null };
+        var v = parseDateNaissanceLibre(t);
+        if (v) {
+            var a = parseInt(v.slice(0, 4), 10), m = parseInt(v.slice(5, 7), 10), j = parseInt(v.slice(8, 10), 10);
+            var d = new Date(a, m - 1, j);
+            var reelle = d.getFullYear() === a && d.getMonth() === m - 1 && d.getDate() === j;
+            if (!reelle || a < 1990 || d > new Date()) {
+                return { erreur: '"' + t + '" n\'est pas une date de naissance possible (jour, mois ou année incohérent, ou date dans le futur).' };
+            }
+            return { valeur: v };
+        }
+        if (/^[\d\s\/.\-]+$/.test(t)) {
+            return { erreur: '"' + t + '" ressemble à une date mais n\'est pas au format JJ/MM/AAAA.' };
+        }
+        return { valeur: null, libre: true };
     }
 
     function retirerAnimalAbandon() {
@@ -365,18 +475,17 @@
             }
         }
 
-        // Lieu de vie obligatoire
-        var lieuVie = document.querySelector('.checkbox[data-group="lieuvie"].checked');
-        if (!lieuVie) {
-            missing.push('Lieu de vie');
-            document.querySelectorAll('.checkbox[data-group="lieuvie"]').forEach(function(cb) {
-                cb.style.outline = '2px solid red'; cb.style.outlineOffset = '1px';
-            });
-        } else {
-            document.querySelectorAll('.checkbox[data-group="lieuvie"]').forEach(function(cb) {
-                cb.style.outline = '';
-            });
-        }
+        // Lieu de vie obligatoire (pour chaque animal)
+        ['lieuvie'].concat(animauxSup.map(function(x) { return 'lieuvie' + x.n; })).forEach(function(groupe, idx) {
+            var cases = document.querySelectorAll('.checkbox[data-group="' + groupe + '"]');
+            var coche = document.querySelector('.checkbox[data-group="' + groupe + '"].checked');
+            if (!coche) {
+                missing.push('Lieu de vie' + (animauxSup.length ? ' (animal ' + (idx + 1) + ')' : ''));
+                cases.forEach(function(cb) { cb.style.outline = '2px solid red'; cb.style.outlineOffset = '1px'; });
+            } else {
+                cases.forEach(function(cb) { cb.style.outline = ''; });
+            }
+        });
 
         // Lu et approuvé
         ['luApprouve1_ab', 'luApprouve2_ab'].forEach(function(id) {
@@ -428,6 +537,21 @@ chargerListeSaisisseurs();
     }
 
     async function saveForm() {
+        // Les dates de naissance sont contrôlées en premier : une date incohérente BLOQUE l'enregistrement
+        // (le formulaire reste modifiable pour la corriger).
+        var champsDate = ['dateNaissance'].concat(animauxSup.map(function(x) { return 'dateNaissance' + x.n; }));
+        for (var iD = 0; iD < champsDate.length; iD++) {
+            var elDate = document.getElementById(champsDate[iD]);
+            var ctl = controlerDateNaissance(elDate.value);
+            if (ctl.erreur) {
+                elDate.style.borderBottom = '2px solid red';
+                elDate.focus();
+                afficherMessage('⚠️ Date de naissance incorrecte' + (champsDate.length > 1 ? ' (animal ' + (iD + 1) + ')' : '') + ' : ' + ctl.erreur + '<br>Corrigez-la (JJ/MM/AAAA), ou écrivez un âge (ex. « 2 ans »), puis enregistrez de nouveau.', 'erreur');
+                return;
+            }
+            elDate.style.borderBottom = '';
+        }
+
         var missing = validateRequiredFields();
         if (missing.length > 0) {
             afficherMessage('⚠️ Veuillez remplir les champs obligatoires :<br><br>• ' + missing.join('<br>• '), 'erreur');
@@ -437,10 +561,10 @@ chargerListeSaisisseurs();
         data.onglet = 'abandon';
         data.signatureImage = getSignatureImage();
 
-        // Liste des animaux du formulaire (animal 1 + animaux ajoutés)
-        var listeAnimaux = [{ nom: data.nomAnimal, identification: data.identification, naissanceTexte: data.dateNaissance, selecteur: selecteurAnimal }]
+        // Liste des animaux du formulaire (animal 1 + animaux ajoutés), avec leurs propres comportement / soins
+        var listeAnimaux = [Object.assign({ nom: data.nomAnimal, identification: data.identification, naissanceTexte: data.dateNaissance, selecteur: selecteurAnimal }, valeursBlocAnimal(data, 1))]
             .concat(animauxSup.map(function(x) {
-                return { nom: data['nomAnimal' + x.n], identification: data['identification' + x.n], naissanceTexte: data['dateNaissance' + x.n], selecteur: x.selecteur };
+                return Object.assign({ nom: data['nomAnimal' + x.n], identification: data['identification' + x.n], naissanceTexte: data['dateNaissance' + x.n], selecteur: x.selecteur }, valeursBlocAnimal(data, x.n));
             }));
         var multiAnimaux = listeAnimaux.length > 1;
         for (var iA = 0; iA < listeAnimaux.length; iA++) {
@@ -449,18 +573,12 @@ chargerListeSaisisseurs();
                 afficherMessage('⚠️ Sélectionnez un animal existant dans la liste' + (multiAnimaux ? ' (animal ' + (iA + 1) + ')' : '') + ' (tapez son nom ou son numéro).', 'erreur');
                 return;
             }
-            an.naissanceValide = parseDateNaissanceLibre(an.naissanceTexte);
-            if (an.naissanceTexte && !an.naissanceValide) {
-                if (!confirm('La date de naissance ("' + an.naissanceTexte + '"' + (multiAnimaux ? ', animal ' + (iA + 1) : '') + ') n\'est pas une date reconnue (JJ/MM/AAAA) : elle restera sur le document imprimé, mais ne sera pas enregistrée sur la fiche de l\'animal. Continuer ?')) return;
-            }
+            an.naissanceValide = controlerDateNaissance(an.naissanceTexte).valeur;
         }
         var nomsAnimaux = listeAnimaux.map(function(x) { return x.nom; }).filter(Boolean);
         data.nomAnimal = nomsAnimaux.join(', ');
 
         var causeAbandon = [data.causeAbandon1, data.causeAbandon2].filter(Boolean).join('; ');
-        var qualites = [data.qualites1, data.qualites2].filter(Boolean).join('; ');
-        var defauts = [data.defauts1, data.defauts2].filter(Boolean).join('; ');
-        var problemeSante = [data.problemeSante1, data.problemeSante2].filter(Boolean).join('; ');
 
         afficherPopupChargement();
 
@@ -484,10 +602,10 @@ chargerListeSaisisseurs();
                     p_date_naissance_animal: animal.naissanceValide,
                     p_identification: animal.identification,
                     p_cause_abandon: causeAbandon || null,
-                    p_qualites: qualites || null,
-                    p_defauts: defauts || null,
-                    p_probleme_sante: problemeSante || null,
-                    p_vaccins: data.vaccins,
+                    p_qualites: animal.qualites || null,
+                    p_defauts: animal.defauts || null,
+                    p_probleme_sante: animal.problemeSante || null,
+                    p_vaccins: animal.vaccins,
                     p_nom_attestation: data.nomAttestation,
                     p_date_fait: data.dateFait || null,
                     p_saisi_par_id: data.saisiPar || null,
@@ -511,7 +629,7 @@ chargerListeSaisisseurs();
                     const [_rMail, _rDrive] = await Promise.allSettled([
                         envoyerMailFormulaire({
                         sujet: 'Abandon — ' + (data.nomAnimal || ''),
-                        corps: construireCorpsMail(data),
+                        corps: construireCorpsMail(multiAnimaux ? donneesMailAbandon(data, listeAnimaux) : data),
                         pdfBytes: pdfBytes,
                         pdfNomFichier: data.filename + '.pdf',
                         emailClient: data.email,
