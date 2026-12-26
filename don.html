@@ -531,15 +531,12 @@ validateRequiredFields = function() {
         }
     });
 
-    // Signatures
-    var sigIds = estAnonyme ? ['sig1'] : ['sig1', 'sig2'];
-    sigIds.forEach(function(sigId) {
-        var container = document.getElementById(sigId);
-        if (container && !container._signed) {
-            var labels = { sig1: 'Signature Arche de Mallo', sig2: 'Signature du donateur' };
-            missing.push(labels[sigId]);
-        }
-    });
+    // Signature : seule celle de l'Arche de Mallo est obligatoire
+    // (la signature du donateur est facultative)
+    var sig1 = document.getElementById('sig1');
+    if (sig1 && !sig1._signed) {
+        missing.push('Signature Arche de Mallo');
+    }
 
     return missing;
 };
